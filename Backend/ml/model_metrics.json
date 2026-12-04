@@ -1,0 +1,123 @@
+{
+  "model_name": "ExtraTreesClassifier",
+  "effort_model_name": "ExtraTreesRegressor",
+  "effort_mae_minutes": 11.09,
+  "effort_r2": 0.9895,
+  "dataset_size": 540,
+  "train_size": 432,
+  "test_size": 108,
+  "feature_count": 21,
+  "class_distribution": {
+    "HIGH": 265,
+    "LOW": 173,
+    "MEDIUM": 102
+  },
+  "cv_folds": 5,
+  "cv_accuracy_mean": 0.8657,
+  "cv_accuracy_std": 0.0407,
+  "test_accuracy": 0.9074,
+  "macro_f1": 0.8654,
+  "weighted_f1": 0.9008,
+  "roc_auc_ovr": 0.9855,
+  "classes": [
+    "HIGH",
+    "LOW",
+    "MEDIUM"
+  ],
+  "confusion_matrix": [
+    [
+      51,
+      0,
+      2
+    ],
+    [
+      0,
+      35,
+      0
+    ],
+    [
+      4,
+      4,
+      12
+    ]
+  ],
+  "classification_report": {
+    "HIGH": {
+      "precision": 0.9272727272727272,
+      "recall": 0.9622641509433962,
+      "f1-score": 0.9444444444444444,
+      "support": 53.0
+    },
+    "LOW": {
+      "precision": 0.8974358974358975,
+      "recall": 1.0,
+      "f1-score": 0.9459459459459459,
+      "support": 35.0
+    },
+    "MEDIUM": {
+      "precision": 0.8571428571428571,
+      "recall": 0.6,
+      "f1-score": 0.7058823529411765,
+      "support": 20.0
+    },
+    "accuracy": 0.9074074074074074,
+    "macro avg": {
+      "precision": 0.893950493950494,
+      "recall": 0.8540880503144654,
+      "f1-score": 0.865424247777189,
+      "support": 108.0
+    },
+    "weighted avg": {
+      "precision": 0.9046163712830378,
+      "recall": 0.9074074074074074,
+      "f1-score": 0.9007528770600667,
+      "support": 108.0
+    }
+  },
+  "feature_importance": {
+    "nullable_column_count": 0.092,
+    "table_count": 0.0823,
+    "constraint_count": 0.0777,
+    "foreign_key_count": 0.0768,
+    "column_count": 0.0763,
+    "trigger_count": 0.0623,
+    "index_count": 0.0514,
+    "fk_density": 0.0492,
+    "unsigned_type_count": 0.0483,
+    "unique_constraint_count": 0.0453,
+    "default_value_count": 0.044,
+    "unsupported_feature_count": 0.0396,
+    "avg_columns_per_table": 0.0389,
+    "check_constraint_count": 0.0386,
+    "auto_increment_count": 0.0315,
+    "on_update_count": 0.0309,
+    "composite_pk_table_count": 0.0302,
+    "index_density": 0.0234,
+    "constraint_density": 0.0225,
+    "unsupported_ratio": 0.0217,
+    "unsigned_ratio": 0.0172
+  },
+  "candidate_benchmarks": [
+    {
+      "model": "ExtraTreesClassifier",
+      "cv_accuracy_mean": 0.8657,
+      "cv_accuracy_std": 0.0407
+    },
+    {
+      "model": "GradientBoostingClassifier",
+      "cv_accuracy_mean": 0.854,
+      "cv_accuracy_std": 0.0397
+    },
+    {
+      "model": "LogisticRegression",
+      "cv_accuracy_mean": 0.8518,
+      "cv_accuracy_std": 0.0326
+    },
+    {
+      "model": "RandomForestClassifier",
+      "cv_accuracy_mean": 0.8448,
+      "cv_accuracy_std": 0.0408
+    }
+  ],
+  "trained_at": "2026-12-04T16:35:24.397289+00:00"
+}

@@ -161,6 +161,35 @@ def generate_migration_report(migration_run) -> bytes:
         )
     )
 
+    if ml_prediction.get("estimated_effort_minutes") is not None:
+        story.append(
+            Paragraph(
+                f"Estimated Effort: {ml_prediction.get('estimated_effort_minutes')} min "
+                f"({ml_prediction.get('estimated_effort_hours', 0)} hrs)",
+                body_style,
+            )
+        )
+
+    if ml_prediction.get("success_probability") is not None:
+        success_pct = round(float(ml_prediction["success_probability"]) * 100, 1)
+        story.append(
+            Paragraph(
+                f"Estimated Success Probability: {success_pct}%",
+                body_style,
+            )
+        )
+
+    readiness = (migration_run.migration_result or {}).get("readiness") or {}
+    if readiness:
+        story.append(
+            Paragraph(
+                f"Readiness Grade: {readiness.get('readiness_grade', 'N/A')} | "
+                f"Compatibility: {readiness.get('compatibility_score', 0)}% | "
+                f"Automation: {readiness.get('automation_rate', 0)}%",
+                body_style,
+            )
+        )
+
     # Transformations
     story.append(
         Paragraph(

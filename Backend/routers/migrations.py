@@ -13,9 +13,13 @@ from services.migration_run_service import (
     get_project_migration_runs,
     get_project_migration_run,
 )
-from ml.model_predictor import ComplexityModelError, predict_complexity
+from ml.model_predictor import (
+    ComplexityModelError,
+    predict_complexity_details,
+)
 from services.schema_analysis import analyze_schema
 from services.sql_generator import generate_postgresql_sql
+from services.readiness_engine import assess_migration_readiness
 from services.ai_migration_reviewer import review_migration
 from fastapi.responses import Response
 from services.report_service import generate_migration_report
@@ -60,11 +64,23 @@ def create_migration_endpoint(
 
         migration_result = generate_postgresql_sql(analysis_result)
 
-        complexity = predict_complexity(request.source_sql)
+        ml_details = predict_complexity_details(request.source_sql)
 
         ml_prediction = {
-            "complexity": complexity,
+            "complexity": ml_details["complexity"],
+            "risk_level": ml_details["risk_level"],
+            "confidence": ml_details["confidence"],
+            "probabilities": ml_details["probabilities"],
+            "estimated_effort_minutes": ml_details["estimated_effort_minutes"],
+            "estimated_effort_hours": ml_details["estimated_effort_hours"],
+            "success_probability": ml_details["success_probability"],
         }
+
+        migration_result["readiness"] = assess_migration_readiness(
+            analysis_result=analysis_result,
+            migration_result=migration_result,
+            ml_details=ml_details,
+        )
 
         ai_review = review_migration(
             analysis_result,

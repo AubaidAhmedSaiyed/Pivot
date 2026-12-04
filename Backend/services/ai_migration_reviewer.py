@@ -9,7 +9,7 @@ from openai import OpenAI, OpenAIError
 load_dotenv()
 
 logger = logging.getLogger(__name__)
-AI_MODEL = os.getenv("OPENAI_MODEL", "gpt-6-luna")
+AI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
 
 
 def _deterministic_ai_fallback() -> dict[str, Any]:

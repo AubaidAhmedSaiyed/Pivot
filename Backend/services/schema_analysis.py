@@ -92,6 +92,22 @@ def analyze_schema(sql_script: str) -> dict:
                         }
                     )
 
+                rule_name = migration_rule.get("rules", "")
+                if rule_name in {"MYSQL_ENUM_TO_POSTGRES_TEXT", "MYSQL_SET_TO_POSTGRES_TEXT"}:
+                    issues.append(
+                        {
+                            "type": "ENUM_OR_SET_MAPPING",
+                            "severity": "warning",
+                            "table": table.get("name"),
+                            "column": column.get("name"),
+                            "message": (
+                                f"MySQL '{source_type}' is mapped to 'TEXT' in PostgreSQL. "
+                                "Consider adding a CHECK constraint or PostgreSQL CREATE TYPE "
+                                "to enforce allowed values."
+                            ),
+                        }
+                    )
+
             except ValueError as exc:
                 column["source_type"] = source_type
                 column["target_type"] = None

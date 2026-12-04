@@ -2,5 +2,6 @@ venv/
 .env
 __pycache__/
 *.pyc
+*.db
 # Local test datasets
 test_data/

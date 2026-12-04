@@ -67,10 +67,17 @@ export default function UploadPage() {
     setLogs(['Submitting schema for backend analysis...']);
     try {
       const result = await runMigration(pastedSql);
+      const successPct = result.prediction?.success_probability != null
+        ? `${Math.round(result.prediction.success_probability * 100)}%`
+        : 'N/A';
+      const effortMin = result.prediction?.estimated_effort_minutes != null
+        ? `${result.prediction.estimated_effort_minutes} min`
+        : 'N/A';
+      const grade = result.migration?.readiness?.readiness_grade ?? 'A';
       setLogs([
         `Schema analysis complete: ${result.analysis?.summary?.table_count ?? 0} tables, ${result.analysis?.summary?.column_count ?? 0} columns.`,
-        `Complexity prediction: ${result.prediction?.complexity ?? 'Not provided'}.`,
-        `Generated PostgreSQL SQL (${result.migration.sql.length} characters).`,
+        `ML Prediction: ${result.prediction?.complexity ?? 'Not provided'} • Effort: ${effortMin} • Success Prob: ${successPct}.`,
+        `Generated PostgreSQL SQL (${result.migration.sql.length} characters) • Readiness Grade ${grade}.`,
         `Review and schema diff complete: ${result.diff?.changes?.length ?? 0} changes reported.`,
       ]);
     } catch (requestError) {

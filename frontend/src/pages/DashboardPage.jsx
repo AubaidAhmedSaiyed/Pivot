@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
+  ArrowRight,
   FolderOpen,
   LoaderCircle,
   Pencil,
@@ -19,6 +21,7 @@ import { useProjects } from '../contexts/useProjects';
 const EMPTY_FORM = { name: '', description: '' };
 
 export default function DashboardPage() {
+  const navigate = useNavigate();
   const {
     projects,
     loading,
@@ -318,7 +321,14 @@ export default function DashboardPage() {
                 </div>
                 <div className="pt-4 mt-5 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-500">
                   <span className="font-mono">Project #{project.id}</span>
-                  <span className="font-mono text-indigo-400">{String(project.status || 'DRAFT').replaceAll('_', ' ')}</span>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/upload')}
+                    className="inline-flex items-center gap-1 font-mono text-amber-400 hover:text-amber-300 transition-colors cursor-pointer"
+                  >
+                    <span>Migrate Schema</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
                 </div>
               </CardContainer>
             ))}

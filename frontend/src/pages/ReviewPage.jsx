@@ -125,17 +125,30 @@ export default function ReviewPage() {
                 <div className="p-4 rounded-xl bg-slate-950/80 border border-slate-800">
                   <div className="text-indigo-400 font-mono text-xs font-semibold mb-2">ML COMPLEXITY</div>
                   <div className="text-2xl font-black text-white font-mono">{migration.prediction?.complexity ?? 'Unavailable'}</div>
-                  <p className="text-xs text-slate-400 mt-1">Prediction from the complexity endpoint.</p>
+                  <p className="text-xs text-slate-400 mt-1">
+                    {migration.prediction?.estimated_effort_minutes != null
+                      ? `Est. ${migration.prediction.estimated_effort_minutes} min • ${Math.round((migration.prediction.success_probability ?? 0) * 100)}% success`
+                      : 'Prediction from the complexity endpoint.'}
+                  </p>
                 </div>
                 <div className="p-4 rounded-xl bg-slate-950/80 border border-amber-500/30">
                   <div className="text-amber-400 font-mono text-xs font-semibold mb-2">TABLES</div>
                   <div className="text-2xl font-black text-amber-300 font-mono">{migration.analysis?.summary?.table_count ?? 0}</div>
-                  <p className="text-xs text-slate-400 mt-1">{migration.analysis?.summary?.column_count ?? 0} columns analyzed.</p>
+                  <p className="text-xs text-slate-400 mt-1">
+                    {migration.analysis?.summary?.column_count ?? 0} columns
+                    {migration.migration?.readiness?.compatibility_score != null
+                      ? ` • ${migration.migration.readiness.compatibility_score}% compatible`
+                      : ' analyzed.'}
+                  </p>
                 </div>
                 <div className="p-4 rounded-xl bg-slate-950/80 border border-rose-500/30">
                   <div className="text-rose-400 font-mono text-xs font-semibold mb-2">SQL WARNINGS</div>
                   <div className="text-2xl font-black text-white font-mono">{migration.migration.warnings?.length ?? 0}</div>
-                  <p className="text-xs text-slate-400 mt-1">Generated migration warnings.</p>
+                  <p className="text-xs text-slate-400 mt-1">
+                    {migration.migration?.readiness?.readiness_grade
+                      ? `Readiness Grade ${migration.migration.readiness.readiness_grade} • ${migration.migration.readiness.automation_rate ?? 100}% automated`
+                      : 'Generated migration warnings.'}
+                  </p>
                 </div>
               </div>
             </div>

@@ -93,9 +93,17 @@ def get_migration_rules(source_type: str) -> dict:
             "target_type": "BIGINT",
             "rules": "MYSQL_BIGINT_TO_POSTGRES_BIGINT",
         },
+        "UBIGINT": {
+            "target_type": "BIGINT",
+            "rules": "MYSQL_UNSIGNED_BIGINT_TO_POSTGRES_BIGINT",
+        },
         "DECIMAL": {
             "target_type": "NUMERIC",
             "rules": "MYSQL_DECIMAL_TO_POSTGRES_NUMERIC",
+        },
+        "UDECIMAL": {
+            "target_type": "NUMERIC",
+            "rules": "MYSQL_UNSIGNED_DECIMAL_TO_POSTGRES_NUMERIC",
         },
         "NUMERIC": {
             "target_type": "NUMERIC",
@@ -199,6 +207,10 @@ def get_migration_rules(source_type: str) -> dict:
             "target_type": "TIMESTAMP",
             "rules": "MYSQL_TIMESTAMP_TO_POSTGRES_TIMESTAMP",
         },
+        "TIMESTAMPTZ": {
+            "target_type": "TIMESTAMPTZ",
+            "rules": "MYSQL_TIMESTAMPTZ_TO_POSTGRES_TIMESTAMPTZ",
+        },
         "TIME": {
             "target_type": "TIME",
             "rules": "MYSQL_TIME_TO_POSTGRES_TIME",
@@ -223,6 +235,15 @@ def get_migration_rules(source_type: str) -> dict:
             "target_type": "TEXT",
             "rules": "MYSQL_SET_TO_POSTGRES_TEXT",
         },
+        # Spatial (represented as TEXT unless PostGIS is enabled)
+        "GEOMETRY": {"target_type": "TEXT", "rules": "MYSQL_SPATIAL_TO_POSTGRES_TEXT"},
+        "POINT": {"target_type": "TEXT", "rules": "MYSQL_SPATIAL_TO_POSTGRES_TEXT"},
+        "LINESTRING": {"target_type": "TEXT", "rules": "MYSQL_SPATIAL_TO_POSTGRES_TEXT"},
+        "POLYGON": {"target_type": "TEXT", "rules": "MYSQL_SPATIAL_TO_POSTGRES_TEXT"},
+        "MULTIPOINT": {"target_type": "TEXT", "rules": "MYSQL_SPATIAL_TO_POSTGRES_TEXT"},
+        "MULTILINESTRING": {"target_type": "TEXT", "rules": "MYSQL_SPATIAL_TO_POSTGRES_TEXT"},
+        "MULTIPOLYGON": {"target_type": "TEXT", "rules": "MYSQL_SPATIAL_TO_POSTGRES_TEXT"},
+        "GEOMETRYCOLLECTION": {"target_type": "TEXT", "rules": "MYSQL_SPATIAL_TO_POSTGRES_TEXT"},
     }
 
     rule = rules.get(data_type)
@@ -244,6 +265,7 @@ def get_migration_rules(source_type: str) -> dict:
                 "VARCHAR",
                 "NVARCHAR",
                 "DECIMAL",
+                "UDECIMAL",
                 "NUMERIC",
                 "BIT",
             }

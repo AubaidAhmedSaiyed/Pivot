@@ -1,18 +1,26 @@
 import os
 import logging
+import time
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
-from app.database import engine
+from sqlalchemy.orm import Session
+from app.database import engine, get_db
 from pydantic import BaseModel, field_validator
 from sqlglot import tokenize
 from sqlglot.tokens import TokenType
 
 from services.schema_analysis import analyze_schema
-from ml.model_predictor import ComplexityModelError, predict_complexity
+from ml.model_predictor import (
+    ComplexityModelError,
+    get_model_metrics,
+    predict_complexity_details,
+)
 from schemas.schema_response import SchemaAnalysisResponse
 from services.sql_generator import generate_postgresql_sql
+from services.readiness_engine import assess_migration_readiness
+from services.metrics_service import get_platform_metrics, record_request_metric
 from services.ai_migration_reviewer import review_migration
 from services.schema_diff import diff_schemas
 from schemas.schema_response import SchemaDiffResponse
@@ -21,6 +29,7 @@ from services.schema_parser import parse_schema
 from routers.auth import router as auth_router
 from routers.projects import router as projects_router
 from routers.migrations import router as migrations_router
+from routers.admin import router as admin_router
 
 logger = logging.getLogger(__name__)
 
@@ -53,9 +62,21 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
+@app.middleware("http")
+async def request_timing_middleware(request: Request, call_next):
+    started = time.perf_counter()
+    response = await call_next(request)
+    duration_ms = (time.perf_counter() - started) * 1000.0
+    record_request_metric(duration_ms, response.status_code)
+    response.headers["X-Process-Time-Ms"] = f"{duration_ms:.2f}"
+    return response
+
+
 app.include_router(auth_router)
 app.include_router(projects_router)
 app.include_router(migrations_router)
+app.include_router(admin_router)
 
 @app.get("/")
 def root():
@@ -170,6 +191,16 @@ def schema_diff_endpoint(request: SchemaDiffRequest):
         target_schema
     )
 
+@app.get("/api/ml/metrics")
+def ml_model_metrics():
+    return get_model_metrics()
+
+
+@app.get("/api/metrics")
+def platform_metrics(db: Session = Depends(get_db)):
+    return get_platform_metrics(db)
+
+
 @app.post("/api/ml/predict-complexity")
 def predict_schema_complexity(request: SchemaRequest):
     """
@@ -177,7 +208,7 @@ def predict_schema_complexity(request: SchemaRequest):
     """
 
     try:
-        prediction = predict_complexity(request.sql)
+        details = predict_complexity_details(request.sql)
     except ComplexityModelError as exc:
         raise HTTPException(
             status_code=503,
@@ -185,27 +216,46 @@ def predict_schema_complexity(request: SchemaRequest):
         ) from exc
 
     return {
-        "complexity": prediction
+        "complexity": details["complexity"],
+        "risk_level": details["risk_level"],
+        "confidence": details["confidence"],
+        "probabilities": details["probabilities"],
+        "estimated_effort_minutes": details["estimated_effort_minutes"],
+        "estimated_effort_hours": details["estimated_effort_hours"],
+        "success_probability": details["success_probability"],
     }
+
 
 @app.post("/api/migration/generate-sql")
 def generate_migration_sql(request: SchemaRequest):
     analyzed_schema = analyze_schema(request.sql)
     migration_result = generate_postgresql_sql(analyzed_schema)
     try:
-        complexity = predict_complexity(request.sql)
+        ml_details = predict_complexity_details(request.sql)
     except ComplexityModelError as exc:
         raise HTTPException(
             status_code=503,
             detail="Complexity prediction is currently unavailable.",
         ) from exc
 
+    migration_result["readiness"] = assess_migration_readiness(
+        analysis_result=analyzed_schema,
+        migration_result=migration_result,
+        ml_details=ml_details,
+    )
+
     return {
         "analysis": analyzed_schema,
         "migration": migration_result,
         "ml_prediction": {
-            "complexity": complexity
-        }
+            "complexity": ml_details["complexity"],
+            "risk_level": ml_details["risk_level"],
+            "confidence": ml_details["confidence"],
+            "probabilities": ml_details["probabilities"],
+            "estimated_effort_minutes": ml_details["estimated_effort_minutes"],
+            "estimated_effort_hours": ml_details["estimated_effort_hours"],
+            "success_probability": ml_details["success_probability"],
+        },
     }
 
 @app.post("/api/migration/review")

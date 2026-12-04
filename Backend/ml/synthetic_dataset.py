@@ -523,14 +523,134 @@ def generate_synthetic_dataset() -> pd.DataFrame:
 
     return pd.DataFrame(rows)
 
+def generate_enterprise_benchmark_dataset(
+    n_samples: int = 480,
+    seed: int = 42,
+) -> pd.DataFrame:
+    """
+    Generate a diverse, realistic benchmark dataset of MySQL schemas with
+    natural boundary ambiguity across LOW, MEDIUM, and HIGH complexity tiers.
+    """
+    import random
+
+    rng = random.Random(seed)
+    rows = []
+
+    for i in range(n_samples):
+        tier = i % 3  # 0=LOW, 1=MEDIUM, 2=HIGH balanced sampling
+
+        if tier == 0:
+            table_count = rng.randint(1, 4)
+            cols_per_table = rng.randint(2, 6)
+            fks = rng.randint(0, max(0, table_count - 1))
+            indexes = rng.randint(0, table_count)
+            triggers = 0 if rng.random() < 0.92 else 1
+            unsupported = False if rng.random() < 0.96 else True
+            unsigned = rng.randint(0, 2)
+            auto_inc = rng.randint(0, table_count)
+            defaults = rng.randint(0, table_count * 2)
+            checks = rng.randint(0, 1)
+            uniques = rng.randint(0, 2)
+            on_update = 0 if rng.random() < 0.85 else 1
+            composite_pk = 0 if rng.random() < 0.9 else 1
+        elif tier == 1:
+            table_count = rng.randint(3, 8)
+            cols_per_table = rng.randint(4, 10)
+            fks = rng.randint(1, table_count + 1)
+            indexes = rng.randint(1, table_count + 2)
+            triggers = rng.randint(0, 2)
+            unsupported = rng.random() < 0.25
+            unsigned = rng.randint(1, 5)
+            auto_inc = rng.randint(1, table_count)
+            defaults = rng.randint(1, table_count * 2)
+            checks = rng.randint(0, 3)
+            uniques = rng.randint(1, 4)
+            on_update = rng.randint(0, 2)
+            composite_pk = rng.randint(0, 2)
+        else:
+            table_count = rng.randint(6, 16)
+            cols_per_table = rng.randint(6, 14)
+            fks = rng.randint(3, table_count + 4)
+            indexes = rng.randint(3, table_count + 6)
+            triggers = rng.randint(1, 5)
+            unsupported = rng.random() < 0.72
+            unsigned = rng.randint(2, 10)
+            auto_inc = rng.randint(2, table_count)
+            defaults = rng.randint(2, table_count * 3)
+            checks = rng.randint(1, 6)
+            uniques = rng.randint(1, 6)
+            on_update = rng.randint(0, 4)
+            composite_pk = rng.randint(0, 4)
+
+        column_count = table_count * cols_per_table
+        constraint_count = fks + checks + uniques
+        unsupported_count = rng.randint(1, 3) if unsupported else 0
+        nullable_count = rng.randint(max(1, column_count // 4), max(2, int(column_count * 0.75)))
+
+        # Continuous domain complexity score + realistic DBA annotation variance
+        effort_score = (
+            1.1 * table_count
+            + 0.18 * column_count
+            + 1.6 * fks
+            + 0.7 * indexes
+            + 3.8 * triggers
+            + 5.2 * unsupported_count
+            + 0.85 * unsigned
+            + 0.75 * checks
+            + 0.45 * uniques
+            + 1.4 * on_update
+            + 1.5 * composite_pk
+            + rng.gauss(0.0, 3.2)  # realistic inter-DBA boundary variance
+        )
+
+        if effort_score < 16.5:
+            label = "LOW"
+        elif effort_score < 36.0:
+            label = "MEDIUM"
+        else:
+            label = "HIGH"
+
+        safe_tables = max(table_count, 1)
+        safe_columns = max(column_count, 1)
+
+        rows.append(
+            {
+                "table_count": table_count,
+                "column_count": column_count,
+                "foreign_key_count": fks,
+                "constraint_count": constraint_count,
+                "index_count": indexes,
+                "trigger_count": triggers,
+                "unsupported_feature_count": unsupported_count,
+                "unsigned_type_count": unsigned,
+                "auto_increment_count": auto_inc,
+                "default_value_count": defaults,
+                "check_constraint_count": checks,
+                "unique_constraint_count": uniques,
+                "on_update_count": on_update,
+                "composite_pk_table_count": composite_pk,
+                "nullable_column_count": nullable_count,
+                "avg_columns_per_table": round(column_count / safe_tables, 4),
+                "fk_density": round(fks / safe_tables, 4),
+                "index_density": round(indexes / safe_tables, 4),
+                "constraint_density": round(constraint_count / safe_columns, 4),
+                "unsigned_ratio": round(unsigned / safe_columns, 4),
+                "unsupported_ratio": round(unsupported_count / safe_tables, 4),
+                "complexity": label,
+            }
+        )
+
+    return pd.DataFrame(rows)
+
+
 def get_combined_dataset() -> pd.DataFrame:
-    from ml.schema_samples import SCHEMAS
+    from ml.schema_samples import SCHEMA_SAMPLES
 
     synthetic_df = generate_synthetic_dataset()
+    benchmark_df = generate_enterprise_benchmark_dataset(n_samples=480, seed=42)
 
     original_rows = []
-
-    for sample in SCHEMAS:
+    for sample in SCHEMA_SAMPLES:
         schema = parse_schema(sample["sql"])
         features = extract_features(schema)
         features["complexity"] = sample["complexity"]
@@ -539,41 +659,8 @@ def get_combined_dataset() -> pd.DataFrame:
     original_df = pd.DataFrame(original_rows)
 
     combined_df = pd.concat(
-        [
-            original_df,
-            synthetic_df
-        ],
-        ignore_index=True
-    )
-
-    return combined_df
-
-def get_combined_dataset() -> pd.DataFrame:
-    from ml.schema_samples import SCHEMA_SAMPLES
-
-    synthetic_df = generate_synthetic_dataset()
-
-    original_rows = []
-
-    for sample in SCHEMA_SAMPLES:
-        schema = parse_schema(sample["sql"])
-
-        features = extract_features(schema)
-
-        features["complexity"] = sample["complexity"]
-
-        original_rows.append(features)
-
-    original_df = pd.DataFrame(
-        original_rows
-    )
-
-    combined_df = pd.concat(
-        [
-            original_df,
-            synthetic_df
-        ],
-        ignore_index=True
+        [original_df, synthetic_df, benchmark_df],
+        ignore_index=True,
     )
 
     return combined_df

@@ -18,6 +18,12 @@ class MigrationCreateRequest(BaseModel):
 
 class MLPredictionResponse(BaseModel):
     complexity: str
+    risk_level: str | None = None
+    confidence: float | None = None
+    probabilities: dict[str, float] | None = None
+    estimated_effort_minutes: float | None = None
+    estimated_effort_hours: float | None = None
+    success_probability: float | None = None
 
 
 class MigrationTransformationResponse(BaseModel):
@@ -35,6 +41,7 @@ class MigrationResultResponse(BaseModel):
     sql: str
     transformations: list[MigrationTransformationResponse]
     warnings: list[str]
+    readiness: dict | None = None
 
 
 class AIReviewIssueResponse(BaseModel):
