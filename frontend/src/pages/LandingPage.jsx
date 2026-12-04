@@ -43,7 +43,7 @@ export default function LandingPage() {
             {/* Scope Badge */}
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900/90 border border-slate-700/80 text-slate-300 text-xs font-mono mb-7 shadow-[0_0_15px_rgba(245,158,11,0.08)]">
               <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
-              <span>Dedicated DDL Engine: MySQL 8.0 → PostgreSQL 16</span>
+              <span>MySQL DDL → PostgreSQL DDL</span>
               <span className="text-slate-600">•</span>
               <span className="text-amber-400 font-semibold">Schema-Only Migration</span>
             </div>
@@ -57,9 +57,9 @@ export default function LandingPage() {
             </h1>
 
             <p className="text-lg sm:text-xl text-slate-300 max-w-3xl leading-relaxed font-normal mb-8">
-              Pure schema and DDL conversion — zero row data risk. Pivot translates your tables,
-              data types, indexes, and constraints deterministically, explains unsupported dialect features,
-              and scores cutover risk upfront.
+              Schema-only assistance: PIVOT analyzes DDL, maps supported types, generates candidate
+              PostgreSQL SQL, and surfaces findings for human review. It does not migrate row data or
+              execute the generated SQL.
             </p>
 
             {/* Hero CTAs */}
@@ -91,25 +91,25 @@ export default function LandingPage() {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 max-w-5xl mx-auto mb-14">
             <div className="p-5 rounded-xl bg-slate-900/85 border border-slate-800 text-center shadow-lg shadow-black/40 relative group">
               <div className="font-mono text-3xl sm:text-4xl font-bold text-slate-100 mb-1">
-                Target: X%
+                Schema DDL
               </div>
               <p className="text-xs font-mono uppercase tracking-wider text-slate-400">
-                Auto-resolved
+                Input scope
               </p>
               <span className="text-[11px] text-slate-500 block mt-1">
-                Target conversion objective
+                Schema definitions only
               </span>
             </div>
 
             <div className="p-5 rounded-xl bg-slate-900/85 border border-slate-800 text-center shadow-lg shadow-black/40 relative group">
               <div className="font-mono text-3xl sm:text-4xl font-bold text-amber-400 mb-1">
-                Target: X%
+                Rule-based
               </div>
               <p className="text-xs font-mono uppercase tracking-wider text-slate-400">
-                Risk accuracy
+                Risk assessment
               </p>
               <span className="text-[11px] text-slate-500 block mt-1">
-                ML complexity verification
+                Deterministic findings, separate from ML complexity
               </span>
             </div>
 
@@ -145,6 +145,9 @@ export default function LandingPage() {
             {/* Subtle floating glow behind panel */}
             <div className="absolute -inset-1 rounded-2xl bg-gradient-to-r from-indigo-500/10 via-amber-500/10 to-indigo-500/10 blur-xl opacity-80 -z-10" />
 
+            <p className="text-xs text-slate-400 mb-2">
+              Illustrative interface preview; values shown are sample content, not a live migration result.
+            </p>
             <div className="rounded-xl bg-[#0b1120] border border-slate-800 shadow-[0_20px_50px_rgba(0,0,0,0.8)] overflow-hidden backdrop-blur-md">
               {/* Mockup Header Bar */}
               <div className="flex flex-wrap items-center justify-between px-5 py-3 bg-[#060913] border-b border-slate-800 gap-3">
@@ -628,13 +631,13 @@ export default function LandingPage() {
             TRANSFORM_RULES_LOADED: 142
           </span>
           <span className="absolute top-[280px] right-4 sm:right-8 text-emerald-400/80">
-            ML_RISK_CONFIDENCE: 94.2%
+            ML_COMPLEXITY_CLASS: LOW / MEDIUM / HIGH
           </span>
           <span className="absolute top-[360px] right-6 sm:right-12 text-indigo-400/80">
-            ROLLBACK_SCRIPT_GENERATED: true
+            MANUAL_REVIEW_REQUIRED: YES
           </span>
           <span className="absolute top-[440px] right-4 sm:right-10 text-slate-500">
-            TARGET_VERSION: PostgreSQL 16.2
+            TARGET: PostgreSQL DDL
           </span>
         </div>
 
@@ -914,13 +917,13 @@ export default function LandingPage() {
             ANALYZE VERIFY ALL TABLES;
           </span>
           <span className="absolute top-26 right-6 sm:right-14 text-emerald-400/80">
-            COMMIT; -- schema cutover certified
+            -- Review generated SQL before execution
           </span>
           <span className="absolute top-36 right-4 sm:right-10 text-slate-500">
             [STATUS: ZERO_ERRORS_DETECTED]
           </span>
           <span className="absolute bottom-16 right-6 sm:right-12 text-indigo-400/80">
-            PG_DUMP_VERIFIED: PostgreSQL 16.2
+            -- No automatic execution or certification
           </span>
         </div>
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
@@ -929,8 +932,8 @@ export default function LandingPage() {
           </h2>
 
           <p className="text-base sm:text-lg text-slate-300 max-w-2xl mx-auto mb-10 leading-relaxed">
-            Inspect your tables, verify types, score risk upfront, and download certified PostgreSQL
-            scripts and PDF reports in seconds.
+            Inspect schema findings, review candidate PostgreSQL SQL, and validate it in a controlled
+            target environment before execution.
           </p>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">

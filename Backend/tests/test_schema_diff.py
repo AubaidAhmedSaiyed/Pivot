@@ -727,3 +727,84 @@ def test_schema_diff_with_generated_postgresql_migration():
 
     assert summary["added_unique_constraints"] == 0
     assert summary["removed_unique_constraints"] == 0
+
+
+def test_schema_diff_compares_parser_canonical_constraints():
+    source_sql = """
+        CREATE TABLE parent_a (id INT PRIMARY KEY);
+        CREATE TABLE parent_b (id INT PRIMARY KEY);
+        CREATE TABLE child (
+            id INT PRIMARY KEY,
+            parent_id INT,
+            name VARCHAR(50) UNIQUE,
+            email VARCHAR(50),
+            age INT CHECK (age >= 0),
+            FOREIGN KEY (parent_id) REFERENCES parent_a(id)
+        );
+    """
+    target_sql = """
+        CREATE TABLE parent_a (id INTEGER PRIMARY KEY);
+        CREATE TABLE parent_b (id INTEGER PRIMARY KEY);
+        CREATE TABLE child (
+            id INTEGER PRIMARY KEY,
+            parent_id INTEGER,
+            name VARCHAR(50),
+            email VARCHAR(50) UNIQUE,
+            age INTEGER CHECK (age >= 18),
+            FOREIGN KEY (parent_id) REFERENCES parent_b(id)
+        );
+    """
+
+    result = diff_schemas(
+        parse_schema(source_sql, dialect="mysql"),
+        parse_schema(target_sql, dialect="postgres"),
+    )
+    summary = result["summary"]
+
+    assert summary["changed_foreign_keys"] == 1
+    assert summary["added_foreign_keys"] == 1
+    assert summary["removed_foreign_keys"] == 1
+    assert summary["changed_unique_constraints"] == 1
+    assert summary["added_unique_constraints"] == 1
+    assert summary["removed_unique_constraints"] == 1
+    assert summary["changed_checks"] == 1
+    assert summary["added_checks"] == 1
+    assert summary["removed_checks"] == 1
+
+
+def test_schema_diff_reports_no_change_for_identical_parsed_constraints():
+    source_sql = """
+        CREATE TABLE parents (id INT PRIMARY KEY);
+        CREATE TABLE children (
+            id INT PRIMARY KEY,
+            parent_id INT,
+            email VARCHAR(255) UNIQUE,
+            age INT CHECK (age >= 0),
+            FOREIGN KEY (parent_id) REFERENCES parents(id)
+        );
+    """
+    target_sql = """
+        CREATE TABLE parents (id INTEGER PRIMARY KEY);
+        CREATE TABLE children (
+            id INTEGER PRIMARY KEY,
+            parent_id INTEGER,
+            email VARCHAR(255) UNIQUE,
+            age INTEGER CHECK (age >= 0),
+            FOREIGN KEY (parent_id) REFERENCES parents(id)
+        );
+    """
+
+    result = diff_schemas(
+        parse_schema(source_sql, dialect="mysql"),
+        parse_schema(target_sql, dialect="postgres"),
+    )
+
+    assert result["summary"]["changed_foreign_keys"] == 0
+    assert result["summary"]["added_foreign_keys"] == 0
+    assert result["summary"]["removed_foreign_keys"] == 0
+    assert result["summary"]["changed_unique_constraints"] == 0
+    assert result["summary"]["added_unique_constraints"] == 0
+    assert result["summary"]["removed_unique_constraints"] == 0
+    assert result["summary"]["changed_checks"] == 0
+    assert result["summary"]["added_checks"] == 0
+    assert result["summary"]["removed_checks"] == 0

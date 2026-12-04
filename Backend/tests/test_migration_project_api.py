@@ -1,4 +1,22 @@
+import pytest
+
 from models.migration_run import MigrationRun
+
+
+@pytest.fixture(autouse=True)
+def mock_ai_review_provider(monkeypatch):
+    monkeypatch.setattr(
+        "services.ai_migration_reviewer._generate_ai_review",
+        lambda *_args, **_kwargs: {
+            "summary": "Mocked deterministic AI-review response.",
+            "issues": [],
+            "recommendations": [
+                "Review the generated SQL before deployment."
+            ],
+            "source": "deterministic",
+            "status": "fallback",
+        },
+    )
 
 
 def test_create_migration_for_project(client):

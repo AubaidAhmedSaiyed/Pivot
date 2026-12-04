@@ -1,10 +1,13 @@
 import os
+import logging
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from app.database import engine
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
+from sqlglot import tokenize
+from sqlglot.tokens import TokenType
 
 from services.schema_analysis import analyze_schema
 from ml.model_predictor import ComplexityModelError, predict_complexity
@@ -18,6 +21,8 @@ from services.schema_parser import parse_schema
 from routers.auth import router as auth_router
 from routers.projects import router as projects_router
 from routers.migrations import router as migrations_router
+
+logger = logging.getLogger(__name__)
 
 app = FastAPI(
     title = "Pivot API",
@@ -69,19 +74,68 @@ def database_health():
             "database" : "connected"
         }
 
-    except Exception as e:
+    except Exception as exc:
+        logger.warning(
+            "Database health check failed (%s)",
+            type(exc).__name__,
+        )
         return{
             "status" : "unhealthy",
             "database" : "disconnected",
-            "error" : str(e)
+            "error" : "Database connection is unavailable."
         }
+
+def _validate_schema_sql(value: str, dialect: str) -> str:
+    value = value.strip()
+
+    if not value:
+        raise ValueError("SQL must not be empty.")
+
+    depth = 0
+    previous_token_type = None
+    for token in tokenize(value, read=dialect):
+        if token.token_type == TokenType.L_PAREN:
+            depth += 1
+        elif token.token_type == TokenType.R_PAREN:
+            if previous_token_type == TokenType.COMMA:
+                raise ValueError("SQL contains a trailing comma.")
+            depth -= 1
+            if depth < 0:
+                raise ValueError("SQL contains unbalanced parentheses.")
+        previous_token_type = token.token_type
+
+    if depth:
+        raise ValueError("SQL contains unbalanced parentheses.")
+
+    tables = parse_schema(value, dialect=dialect).get("tables", [])
+    if not tables or any(not table.get("columns") for table in tables):
+        raise ValueError(
+            "SQL must contain valid CREATE TABLE statements with columns."
+        )
+
+    return value
 
 class SchemaRequest(BaseModel):
     sql: str
 
+    @field_validator("sql")
+    @classmethod
+    def validate_sql(cls, value: str) -> str:
+        return _validate_schema_sql(value, "mysql")
+
 class SchemaDiffRequest(BaseModel):
     source_sql: str
     target_sql: str
+
+    @field_validator("source_sql")
+    @classmethod
+    def validate_source_sql(cls, value: str) -> str:
+        return _validate_schema_sql(value, "mysql")
+
+    @field_validator("target_sql")
+    @classmethod
+    def validate_target_sql(cls, value: str) -> str:
+        return _validate_schema_sql(value, "postgres")
 
 @app.post(
     "/api/schema/analyze",

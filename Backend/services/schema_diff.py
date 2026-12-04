@@ -1,3 +1,70 @@
+def _foreign_key_signature(foreign_key: dict) -> tuple:
+    if "column" in foreign_key:
+        columns = [foreign_key.get("column")]
+        referenced_columns = [foreign_key.get("references_column")]
+        referenced_table = foreign_key.get("references_table")
+    else:
+        columns = foreign_key.get("columns", [])
+        referenced_columns = foreign_key.get("referenced_columns", [])
+        referenced_table = foreign_key.get("referenced_table")
+
+    return (
+        tuple(column for column in columns if column),
+        referenced_table,
+        tuple(column for column in referenced_columns if column),
+    )
+
+
+def _unique_constraint_signatures(table: dict) -> list[list[str]]:
+    constraints = []
+
+    for constraint in table.get("constraints", []):
+        if constraint.get("type", "").upper() != "UNIQUE":
+            continue
+
+        columns = constraint.get("columns")
+        if columns is None and constraint.get("column"):
+            columns = [constraint["column"]]
+        if columns:
+            constraints.append(list(columns))
+
+    for constraint in table.get("unique_constraints", []):
+        if isinstance(constraint, dict):
+            columns = constraint.get("columns")
+            if columns is None and constraint.get("column"):
+                columns = [constraint["column"]]
+            if columns:
+                constraints.append(list(columns))
+        elif constraint:
+            constraints.append(list(constraint))
+
+    return constraints
+
+
+def _check_constraint_signatures(table: dict) -> list[str]:
+    checks = []
+
+    for constraint in table.get("constraints", []):
+        if constraint.get("type", "").upper() != "CHECK":
+            continue
+
+        condition = constraint.get("condition")
+        if condition:
+            name = constraint.get("name")
+            checks.append(f"{name}: {condition}" if name else condition)
+
+    for check in table.get("checks", []):
+        if isinstance(check, dict):
+            condition = check.get("condition")
+            name = check.get("name")
+            if condition:
+                checks.append(f"{name}: {condition}" if name else condition)
+        else:
+            checks.append(check)
+
+    return checks
+
+
 def diff_schemas(source_schema: dict, target_schema: dict) -> dict:
     changes = []
 
@@ -170,32 +237,19 @@ def diff_schemas(source_schema: dict, target_schema: dict) -> dict:
         source_foreign_keys = source_table.get("foreign_keys", [])
         target_foreign_keys = target_table.get("foreign_keys", [])
 
-        source_fk_set = {
-            (
-                tuple(foreign_key.get("columns", [])),
-                foreign_key.get("referenced_table"),
-                tuple(foreign_key.get("referenced_columns", [])),
-            )
+        source_fk_by_signature = {
+            _foreign_key_signature(foreign_key): foreign_key
             for foreign_key in source_foreign_keys
         }
-
-        target_fk_set = {
-            (
-                tuple(foreign_key.get("columns", [])),
-                foreign_key.get("referenced_table"),
-                tuple(foreign_key.get("referenced_columns", [])),
-            )
+        target_fk_by_signature = {
+            _foreign_key_signature(foreign_key): foreign_key
             for foreign_key in target_foreign_keys
         }
+        source_fk_set = set(source_fk_by_signature)
+        target_fk_set = set(target_fk_by_signature)
 
         # Added foreign keys
-        for foreign_key in target_foreign_keys:
-            key = (
-                tuple(foreign_key.get("columns", [])),
-                foreign_key.get("referenced_table"),
-                tuple(foreign_key.get("referenced_columns", [])),
-            )
-
+        for key, foreign_key in target_fk_by_signature.items():
             if key not in source_fk_set:
                 changes.append(
                     {
@@ -207,13 +261,7 @@ def diff_schemas(source_schema: dict, target_schema: dict) -> dict:
                 added_foreign_keys += 1
 
         # Removed foreign keys
-        for foreign_key in source_foreign_keys:
-            key = (
-                tuple(foreign_key.get("columns", [])),
-                foreign_key.get("referenced_table"),
-                tuple(foreign_key.get("referenced_columns", [])),
-            )
-
+        for key, foreign_key in source_fk_by_signature.items():
             if key not in target_fk_set:
                 changes.append(
                     {
@@ -244,15 +292,8 @@ def diff_schemas(source_schema: dict, target_schema: dict) -> dict:
         # UNIQUE Constraints
         # ---------------------------------------------------------
 
-        source_unique_constraints = source_table.get(
-            "unique_constraints",
-            [],
-        )
-
-        target_unique_constraints = target_table.get(
-            "unique_constraints",
-            [],
-        )
+        source_unique_constraints = _unique_constraint_signatures(source_table)
+        target_unique_constraints = _unique_constraint_signatures(target_table)
 
         source_unique_set = {
             tuple(constraint)
@@ -312,8 +353,8 @@ def diff_schemas(source_schema: dict, target_schema: dict) -> dict:
         # CHECK Constraints
         # ---------------------------------------------------------
 
-        source_checks = source_table.get("checks", [])
-        target_checks = target_table.get("checks", [])
+        source_checks = _check_constraint_signatures(source_table)
+        target_checks = _check_constraint_signatures(target_table)
 
         source_check_set = set(source_checks)
         target_check_set = set(target_checks)

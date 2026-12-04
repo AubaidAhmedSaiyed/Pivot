@@ -178,7 +178,7 @@ export default function AuthPage() {
         {/* Security badge footer */}
         <div className="flex items-center justify-center gap-2 mt-6 text-xs text-slate-500">
           <ShieldCheck className="w-4 h-4 text-emerald-400" />
-          <span>AES-256 client-side parsing • Zero DDL telemetry stored</span>
+          <span>Passwords are hashed • Schema DDL is sent to the API</span>
         </div>
       </div>
     </div>

@@ -1,3 +1,4 @@
+import pytest
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
@@ -43,6 +44,55 @@ def test_generate_migration_sql():
     assert 'PRIMARY KEY ("id")' in sql
 
     assert len(migration["transformations"]) == 5
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "",
+        "   ",
+        "THIS IS NOT VALID SQL !!!",
+        "CREATE TABLE broken (id INT,",
+        "CREATE TABLE broken (id INT,);",
+        "CREATE TABLE empty_table ();",
+    ],
+)
+def test_schema_endpoints_reject_empty_or_invalid_schema(sql):
+    for endpoint in (
+        "/api/schema/analyze",
+        "/api/ml/predict-complexity",
+        "/api/migration/generate-sql",
+    ):
+        response = client.post(endpoint, json={"sql": sql})
+        assert response.status_code == 422
+
+
+def test_schema_diff_rejects_input_without_a_table():
+    response = client.post(
+        "/api/schema/diff",
+        json={
+            "source_sql": "CREATE TABLE users (id INT);",
+            "target_sql": "SELECT 1;",
+        },
+    )
+
+    assert response.status_code == 422
+
+
+def test_database_health_does_not_expose_connection_error_details():
+    with patch(
+        "app.main.engine.connect",
+        side_effect=RuntimeError("sensitive database diagnostic"),
+    ):
+        response = client.get("/health/db")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "status": "unhealthy",
+        "database": "disconnected",
+        "error": "Database connection is unavailable.",
+    }
+    assert "sensitive database diagnostic" not in response.text
 
 
 def test_schema_analysis_response_includes_column_metadata():
