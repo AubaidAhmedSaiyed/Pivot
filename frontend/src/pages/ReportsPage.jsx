@@ -16,11 +16,16 @@ import SchemaBackground from '../components/common/SchemaBackground';
 import Button from '../components/common/Button';
 import CardContainer from '../components/common/CardContainer';
 import { useMigration } from '../contexts/useMigration';
-import { downloadMigrationReportPdf } from '../services/migrationApi';
+import { useProjects } from '../contexts/useProjects';
+import {
+  createProjectMigration,
+  downloadMigrationReportPdf,
+} from '../services/migrationApi';
 
 export default function ReportsPage() {
   const navigate = useNavigate();
   const { migration } = useMigration();
+  const { activeProject, projects } = useProjects();
   const [activeTab, setActiveTab] = useState('sql'); // 'sql' | 'rollback' | 'audit'
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState('');
@@ -58,29 +63,37 @@ export default function ReportsPage() {
 
   const handleDownloadPDF = async () => {
     setCopyError('');
-    if (migration?.projectId && migration?.migrationId) {
-      setPdfGenerating(true);
-      try {
-        const blob = await downloadMigrationReportPdf(migration.projectId, migration.migrationId);
+    setPdfGenerating(true);
+    try {
+      let targetProjectId = migration?.projectId;
+      let targetMigrationId = migration?.migrationId;
+
+      if ((!targetProjectId || !targetMigrationId) && migration?.sourceSql) {
+        const fallbackProjectId = activeProject?.id || projects?.[0]?.id;
+        if (fallbackProjectId) {
+          const savedRun = await createProjectMigration(fallbackProjectId, migration.sourceSql);
+          targetProjectId = fallbackProjectId;
+          targetMigrationId = savedRun?.id;
+        }
+      }
+
+      if (targetProjectId && targetMigrationId) {
+        const blob = await downloadMigrationReportPdf(targetProjectId, targetMigrationId);
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `pivot-migration-${migration.migrationId}.pdf`;
+        a.download = `pivot-migration-${targetMigrationId}.pdf`;
         a.click();
         URL.revokeObjectURL(url);
-      } catch (err) {
-        setCopyError(`Could not generate PDF report: ${err.message}`);
-      } finally {
-        setPdfGenerating(false);
+        return;
       }
-      return;
-    }
 
-    setPdfGenerating(true);
-    setTimeout(() => {
-      setPdfGenerating(false);
       window.print();
-    }, 300);
+    } catch (err) {
+      setCopyError(`Could not generate PDF report: ${err.message}`);
+    } finally {
+      setPdfGenerating(false);
+    }
   };
 
   const toggleCheck = (key) => {
@@ -201,21 +214,122 @@ export default function ReportsPage() {
                 Executive Audit Report
               </h3>
               <p className="text-xs text-slate-400 mb-4">
-                Print this page to save a summary of the current migration review.
+                Download a complete ReportLab PDF with ML prediction, readiness score, AI review, and DDL.
               </p>
             </div>
             <div className="pt-4 border-t border-slate-800 flex items-center justify-between">
-              <span className="font-mono text-xs text-slate-500">Print / PDF Export</span>
+              <span className="font-mono text-xs text-slate-500">ReportLab PDF</span>
               <button
                 type="button"
                 onClick={handleDownloadPDF}
                 className="text-xs font-mono text-amber-400 hover:text-white font-bold flex items-center gap-1"
               >
-                <Printer className="w-3 h-3" /> Export PDF
+                <Printer className="w-3 h-3" /> {pdfGenerating ? 'Generating...' : 'Export PDF'}
               </button>
             </div>
           </CardContainer>
         </div>
+
+        {/* Executive Prediction, Readiness & AI Summary */}
+        <CardContainer className="p-6 sm:p-7 my-8 bg-slate-900/85 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-800">
+            <div>
+              <h2 className="font-display text-xl font-bold text-white">
+                Executive Prediction &amp; Readiness Summary
+              </h2>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Combined ML complexity, effort estimation, readiness scoring, and schema audit metrics.
+              </p>
+            </div>
+            <span className="text-xs font-mono px-2.5 py-1 rounded bg-slate-950 border border-slate-800 text-slate-300 self-start sm:self-auto">
+              {migration.analysis?.summary?.table_count ?? 0} tables • {migration.analysis?.summary?.column_count ?? 0} columns
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="p-4 rounded-xl bg-slate-950/80 border border-slate-800">
+              <p className="text-[11px] font-mono uppercase text-slate-400">ML Complexity</p>
+              <p className="text-2xl font-bold font-mono text-amber-400 mt-1">
+                {migration.prediction?.complexity || 'N/A'}
+              </p>
+              <p className="text-xs text-slate-400 mt-1">
+                Confidence: {migration.prediction?.confidence != null ? `${Math.round(migration.prediction.confidence * 100)}%` : 'N/A'}
+              </p>
+            </div>
+
+            <div className="p-4 rounded-xl bg-slate-950/80 border border-slate-800">
+              <p className="text-[11px] font-mono uppercase text-slate-400">Estimated Effort</p>
+              <p className="text-2xl font-bold font-mono text-white mt-1">
+                {migration.prediction?.estimated_effort_minutes != null
+                  ? `${migration.prediction.estimated_effort_minutes} min`
+                  : 'N/A'}
+              </p>
+              <p className="text-xs text-slate-400 mt-1">
+                Success Prob: {migration.prediction?.success_probability != null ? `${Math.round(migration.prediction.success_probability * 100)}%` : 'N/A'}
+              </p>
+            </div>
+
+            <div className="p-4 rounded-xl bg-slate-950/80 border border-slate-800">
+              <p className="text-[11px] font-mono uppercase text-slate-400">Readiness Grade</p>
+              <p className="text-2xl font-bold font-mono text-emerald-400 mt-1">
+                Grade {migration.migration?.readiness?.readiness_grade || 'N/A'}
+              </p>
+              <p className="text-xs text-slate-400 mt-1">
+                {migration.migration?.readiness?.compatibility_score ?? 0}% compatible • {migration.migration?.readiness?.automation_rate ?? 0}% auto
+              </p>
+            </div>
+
+            <div className="p-4 rounded-xl bg-slate-950/80 border border-slate-800">
+              <p className="text-[11px] font-mono uppercase text-slate-400">Rule-Based Risk</p>
+              <p className="text-2xl font-bold font-mono text-indigo-300 mt-1">
+                {migration.analysis?.risk?.risk_level || 'N/A'}
+              </p>
+              <p className="text-xs text-slate-400 mt-1">
+                {(migration.migration?.warnings || []).length} SQL warning(s)
+              </p>
+            </div>
+          </div>
+
+          {migration.prediction?.probabilities && (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {['LOW', 'MEDIUM', 'HIGH'].map((tier) => {
+                const pct = Math.round((migration.prediction.probabilities[tier] ?? 0) * 100);
+                return (
+                  <div key={tier} className="p-3 rounded-lg bg-slate-950/60 border border-slate-800/80">
+                    <div className="flex items-center justify-between text-xs font-mono mb-1.5">
+                      <span className="text-slate-400">{tier} Probability</span>
+                      <span className="text-slate-200 font-semibold">{pct}%</span>
+                    </div>
+                    <div className="h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                      <div
+                        className={`h-full rounded-full ${
+                          tier === 'LOW' ? 'bg-emerald-400' : tier === 'MEDIUM' ? 'bg-amber-400' : 'bg-rose-400'
+                        }`}
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {migration.review?.summary && (
+            <div className="p-4 rounded-xl bg-slate-950/70 border border-slate-800 space-y-2">
+              <p className="text-xs font-mono uppercase text-indigo-300">
+                AI Migration Review ({migration.review.mode || 'Summary'})
+              </p>
+              <p className="text-sm text-slate-300 leading-relaxed">{migration.review.summary}</p>
+              {Array.isArray(migration.review.recommendations) && migration.review.recommendations.length > 0 && (
+                <ul className="list-disc list-inside text-xs text-slate-400 space-y-1 pt-1">
+                  {migration.review.recommendations.slice(0, 4).map((rec, i) => (
+                    <li key={i}>{rec}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+        </CardContainer>
 
         {/* Script Viewer & Audit Tabs */}
         <div className="my-10">
