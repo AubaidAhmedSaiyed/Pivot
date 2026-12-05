@@ -16,6 +16,7 @@ import SchemaBackground from '../components/common/SchemaBackground';
 import Button from '../components/common/Button';
 import CardContainer from '../components/common/CardContainer';
 import { useMigration } from '../contexts/useMigration';
+import { downloadMigrationReportPdf } from '../services/migrationApi';
 
 export default function ReportsPage() {
   const navigate = useNavigate();
@@ -55,12 +56,31 @@ export default function ReportsPage() {
     URL.revokeObjectURL(url);
   };
 
-  const handleDownloadPDF = () => {
+  const handleDownloadPDF = async () => {
+    setCopyError('');
+    if (migration?.projectId && migration?.migrationId) {
+      setPdfGenerating(true);
+      try {
+        const blob = await downloadMigrationReportPdf(migration.projectId, migration.migrationId);
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `pivot-migration-${migration.migrationId}.pdf`;
+        a.click();
+        URL.revokeObjectURL(url);
+      } catch (err) {
+        setCopyError(`Could not generate PDF report: ${err.message}`);
+      } finally {
+        setPdfGenerating(false);
+      }
+      return;
+    }
+
     setPdfGenerating(true);
     setTimeout(() => {
       setPdfGenerating(false);
       window.print();
-    }, 600);
+    }, 300);
   };
 
   const toggleCheck = (key) => {
@@ -84,10 +104,10 @@ export default function ReportsPage() {
   }
 
   return (
-    <div className="relative min-h-screen bg-slate-950 text-slate-100 pb-28 overflow-hidden">
+    <div className="relative bg-slate-950 text-slate-100 pb-14 overflow-hidden">
       <SchemaBackground variant="default" />
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 relative z-10">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 relative z-10">
         {/* Header with Serif headline */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-slate-800/80">
           <div>
@@ -95,10 +115,10 @@ export default function ReportsPage() {
               <CheckCircle2 className="w-3.5 h-3.5" />
               <span>Backend Artifacts Ready</span>
             </div>
-            <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight text-white">
+            <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-white">
               Migration <span className="italic font-normal text-amber-400">Reports</span> & Artifacts
             </h1>
-            <p className="text-slate-400 mt-2 text-base">
+            <p className="text-slate-400 mt-1.5 text-sm sm:text-base">
               Review and download the PostgreSQL script generated for this schema.
             </p>
           </div>

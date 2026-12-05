@@ -4,119 +4,76 @@ import { Link } from 'react-router-dom';
 export default function Footer() {
   return (
     <footer className="border-t border-slate-800/80 bg-[#070b14] relative z-10 text-slate-400 font-sans">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-12">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-10">
           {/* Brand Col */}
           <div className="md:col-span-2 space-y-4">
-            <div className="flex items-center">
+            <Link to="/" className="inline-flex items-center no-underline">
               <span className="font-display text-2xl font-bold tracking-tight text-white">
                 Pivot<span className="text-amber-400">_</span>
               </span>
-            </div>
+            </Link>
             <p className="text-sm text-slate-400 leading-relaxed max-w-sm">
-              Analyze MySQL DDL, map supported types, surface rule-based risks, and generate PostgreSQL
-              DDL for developer review.
+              Deterministic MySQL to PostgreSQL schema analysis, AST-verified DDL generation,
+              ML complexity &amp; effort prediction, and readiness scoring.
             </p>
-            <div className="flex items-center gap-3 pt-2 text-xs font-mono text-slate-400">
-              <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-slate-900 border border-slate-800">
+            <div className="flex items-center gap-3 pt-1 text-xs font-mono text-slate-400">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-900 border border-slate-800">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                FastAPI + SQLGlot
+                FastAPI + SQLGlot + Scikit-Learn
               </span>
             </div>
           </div>
 
-          {/* Navigation Col 1: Platform */}
+          {/* Access Col */}
           <div>
             <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-slate-300 mb-4">
-              Platform
+              Product Access
             </h4>
             <ul className="space-y-2.5 text-sm">
               <li>
-                <Link to="/dashboard" className="text-slate-400 hover:text-slate-200 transition-colors no-underline">
-                  Workspace Dashboard
+                <Link to="/" className="text-slate-400 hover:text-slate-200 transition-colors no-underline">
+                  Overview
                 </Link>
               </li>
               <li>
-                <Link to="/upload" className="text-slate-400 hover:text-slate-200 transition-colors no-underline">
-                  Schema Uploader
+                <Link to="/signup" className="text-slate-400 hover:text-slate-200 transition-colors no-underline">
+                  Create Account
                 </Link>
               </li>
               <li>
-                <Link to="/review" className="text-slate-400 hover:text-slate-200 transition-colors no-underline">
-                  Diff & Risk Inspector
-                </Link>
-              </li>
-              <li>
-                <Link to="/reports" className="text-slate-400 hover:text-slate-200 transition-colors no-underline">
-                  Migration Reports & SQL
+                <Link to="/login" className="text-slate-400 hover:text-slate-200 transition-colors no-underline">
+                  Sign In
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Navigation Col 2: Dialects & Rules */}
+          {/* Engine Col */}
           <div>
             <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-slate-300 mb-4">
-              Conversion Rules
-            </h4>
-            <ul className="space-y-2.5 text-sm">
-              <li>
-                <span className="text-slate-400 hover:text-white cursor-pointer transition-colors">
-                  AUTO_INCREMENT → Identity
-                </span>
-              </li>
-              <li>
-                <span className="text-slate-400 hover:text-white cursor-pointer transition-colors">
-                  ON UPDATE → PL/pgSQL Triggers
-                </span>
-              </li>
-              <li>
-                <span className="text-slate-400 hover:text-white cursor-pointer transition-colors">
-                  Unsupported indexes → Review warning
-                </span>
-              </li>
-              <li>
-                <span className="text-slate-400 hover:text-white cursor-pointer transition-colors">
-                  Unsupported types → Review warning
-                </span>
-              </li>
-              <li>
-                <span className="text-slate-400 hover:text-white cursor-pointer transition-colors">
-                  Generated DDL → Manual validation
-                </span>
-              </li>
-            </ul>
-          </div>
-
-          {/* Navigation Col 3: Engine */}
-          <div>
-            <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-slate-300 mb-4">
-              Engines
+              Migration Engine
             </h4>
             <ul className="space-y-2.5 text-sm">
               <li className="flex items-center gap-2 text-slate-400">
-                <Terminal className="w-3.5 h-3.5 text-amber-400" />
-                <span>MySQL DDL (supported subset)</span>
+                <Terminal className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                <span>MySQL 8.0 DDL Parser</span>
               </li>
               <li className="flex items-center gap-2 text-slate-400">
-                <Cpu className="w-3.5 h-3.5 text-indigo-400" />
-                <span>PostgreSQL DDL output</span>
+                <Cpu className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                <span>PostgreSQL 16 Output</span>
               </li>
               <li className="flex items-center gap-2 text-slate-400">
-                <Shield className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Review before execution</span>
+                <Shield className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                <span>Readiness &amp; Risk Audit</span>
               </li>
             </ul>
           </div>
         </div>
 
-        <div className="mt-12 pt-8 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-          <p>© 2026 PIVOT — MySQL to PostgreSQL schema migration assistant.</p>
-          <div className="flex items-center gap-6">
-            <span className="hover:text-slate-400 cursor-pointer">Security Overview</span>
-            <span className="hover:text-slate-400 cursor-pointer">Postgres AST Reference</span>
-            <span className="hover:text-slate-400 cursor-pointer">Privacy & Telemetry</span>
-          </div>
+        <div className="mt-10 pt-6 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+          <p>© {new Date().getFullYear()} PIVOT — MySQL to PostgreSQL schema migration platform.</p>
+          <p className="font-mono text-slate-500">AST-Verified • Deterministic + ML</p>
         </div>
       </div>
     </footer>

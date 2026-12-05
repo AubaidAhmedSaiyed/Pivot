@@ -1,4 +1,4 @@
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
+export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
 const TOKEN_STORAGE_KEY = 'pivot.accessToken';
 
 export function getAccessToken() {
@@ -18,11 +18,31 @@ export async function apiRequest(path, { method = 'GET', body, token = getAccess
   if (body !== undefined) headers.set('Content-Type', 'application/json');
   if (token) headers.set('Authorization', `Bearer ${token}`);
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    method,
-    headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
+  let response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch (networkError) {
+    const isLocalTarget = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(API_BASE_URL);
+    const isBrowserLocal =
+      typeof window !== 'undefined' &&
+      /^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname);
+
+    if (isLocalTarget && !isBrowserLocal) {
+      throw new Error(
+        'Frontend API URL is pointing to localhost. Set VITE_API_BASE_URL in your Vercel environment variables to your Render backend URL and redeploy.',
+        { cause: networkError }
+      );
+    }
+
+    throw new Error(
+      `Unable to reach the Pivot API (${API_BASE_URL}). If the backend is on Render free tier, it may be waking up—please wait a few seconds and retry. (${networkError?.message || 'Network error'})`,
+      { cause: networkError }
+    );
+  }
 
   const responseText = await response.text();
   let responseBody = null;

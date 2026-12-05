@@ -121,14 +121,14 @@ export default function DashboardPage() {
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
               <span>Your private workspace</span>
             </div>
-            <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight text-white">
+            <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-white">
               Migration <span className="italic font-normal text-amber-400">Workspace</span>
             </h1>
-            <p className="text-slate-400 mt-2 text-base">
+            <p className="text-slate-400 mt-1.5 text-sm sm:text-base">
               Manage your migration projects and continue schema analysis.
             </p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <Button
               variant="secondary"
               size="md"
@@ -144,27 +144,27 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 my-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5 my-6">
           <CardContainer className="p-5 bg-slate-900/80">
             <span className="text-xs font-mono uppercase text-slate-400 block mb-1">Your Projects</span>
-            <span className="text-3xl font-extrabold text-white font-mono">{projects.length}</span>
+            <span className="text-2xl sm:text-3xl font-extrabold text-white font-mono">{projects.length}</span>
             <p className="text-xs text-slate-500 mt-2">Saved to your account</p>
           </CardContainer>
           <CardContainer className="p-5 bg-slate-900/80">
             <span className="text-xs font-mono uppercase text-slate-400 block mb-1">Drafts</span>
-            <span className="text-3xl font-extrabold text-amber-400 font-mono">
+            <span className="text-2xl sm:text-3xl font-extrabold text-amber-400 font-mono">
               {projects.filter((project) => project.status === 'DRAFT').length}
             </span>
             <p className="text-xs text-amber-400/80 mt-2">Ready to analyze</p>
           </CardContainer>
           <CardContainer className="p-5 bg-slate-900/80">
             <span className="text-xs font-mono uppercase text-slate-400 block mb-1">Engine Pair</span>
-            <span className="text-2xl sm:text-3xl font-extrabold text-indigo-300 font-mono">MySQL → PostgreSQL</span>
+            <span className="text-xl sm:text-2xl font-extrabold text-indigo-300 font-mono">MySQL → PostgreSQL</span>
             <p className="text-xs text-indigo-300/80 mt-2">Schema migration</p>
           </CardContainer>
           <CardContainer className="p-5 bg-slate-900/80">
             <span className="text-xs font-mono uppercase text-slate-400 block mb-1">Scope Boundary</span>
-            <span className="text-2xl sm:text-3xl font-extrabold text-emerald-400 font-mono">Schema-only</span>
+            <span className="text-xl sm:text-2xl font-extrabold text-emerald-400 font-mono">Schema-only</span>
             <p className="text-xs text-emerald-400/80 mt-2">No row data touched</p>
           </CardContainer>
         </div>

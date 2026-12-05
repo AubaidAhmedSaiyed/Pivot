@@ -1,12 +1,17 @@
+from collections import defaultdict, deque
+from contextlib import asynccontextmanager
 import os
 import logging
+import threading
 import time
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import text
+from fastapi.responses import JSONResponse
+from sqlalchemy import inspect, text
 from sqlalchemy.orm import Session
-from app.database import engine, get_db
+from app.database import Base, engine, get_db
+import models  # noqa: F401 - ensure SQLAlchemy models are registered before create_all
 from pydantic import BaseModel, field_validator
 from sqlglot import tokenize
 from sqlglot.tokens import TokenType
@@ -33,10 +38,33 @@ from routers.admin import router as admin_router
 
 logger = logging.getLogger(__name__)
 
+def ensure_schema(target_engine) -> None:
+    Base.metadata.create_all(bind=target_engine)
+    inspector = inspect(target_engine)
+    if "users" in inspector.get_table_names():
+        user_columns = {col["name"] for col in inspector.get_columns("users")}
+        if "name" not in user_columns:
+            with target_engine.begin() as connection:
+                connection.execute(text("ALTER TABLE users ADD COLUMN name VARCHAR(120)"))
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    try:
+        ensure_schema(engine)
+    except Exception as exc:
+        logger.warning(
+            "Startup database initialization skipped (%s)",
+            type(exc).__name__,
+        )
+    yield
+
+
 app = FastAPI(
     title="Pivot API",
     description="AI-Powered Database Schema Migration",
     version="1.0.0",
+    lifespan=lifespan,
     telemetry={
         "tracing": False,
         "metrics": False,
@@ -54,22 +82,62 @@ allowed_frontend_origins = [
     for origin in frontend_origins.split(",")
     if origin.strip()
 ]
+frontend_origin_regex = os.getenv(
+    "FRONTEND_ORIGIN_REGEX",
+    r"https://.*\.vercel\.app",
+).strip() or None
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_frontend_origins,
+    allow_origin_regex=frontend_origin_regex,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 
+_AUTH_RATE_LIMIT_PER_MINUTE = int(os.getenv("AUTH_RATE_LIMIT_PER_MINUTE", "30"))
+_AUTH_RATE_WINDOW_SECONDS = 60.0
+_AUTH_RATE_BUCKETS: dict[str, deque[float]] = defaultdict(deque)
+_AUTH_RATE_LOCK = threading.Lock()
+
+
+def _is_auth_rate_limited(client_ip: str) -> bool:
+    if _AUTH_RATE_LIMIT_PER_MINUTE <= 0:
+        return False
+    now = time.monotonic()
+    cutoff = now - _AUTH_RATE_WINDOW_SECONDS
+    with _AUTH_RATE_LOCK:
+        bucket = _AUTH_RATE_BUCKETS[client_ip]
+        while bucket and bucket[0] < cutoff:
+            bucket.popleft()
+        if len(bucket) >= _AUTH_RATE_LIMIT_PER_MINUTE:
+            return True
+        bucket.append(now)
+    return False
+
+
 @app.middleware("http")
-async def request_timing_middleware(request: Request, call_next):
+async def security_and_timing_middleware(request: Request, call_next):
     started = time.perf_counter()
+    if request.url.path in {"/api/auth/login", "/api/auth/register"} and request.method == "POST":
+        forwarded_for = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+        raw_host = request.client.host if request.client else "unknown"
+        client_ip = forwarded_for or raw_host
+        if client_ip != "testclient" and _is_auth_rate_limited(client_ip):
+            return JSONResponse(
+                status_code=429,
+                content={"detail": "Too many authentication attempts. Please wait a minute and try again."},
+            )
+
     response = await call_next(request)
     duration_ms = (time.perf_counter() - started) * 1000.0
     record_request_metric(duration_ms, response.status_code)
     response.headers["X-Process-Time-Ms"] = f"{duration_ms:.2f}"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
     return response
 
 

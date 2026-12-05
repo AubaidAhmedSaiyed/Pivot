@@ -3,6 +3,7 @@ import { useAuth } from './useAuth';
 import { MigrationContext } from './MigrationContextValue';
 import {
   analyzeSchema,
+  createProjectMigration,
   diffSchema,
   generateMigrationSql,
   predictComplexity,
@@ -28,7 +29,7 @@ export function MigrationProvider({ children }) {
     requestVersion.current += 1;
   }, [token]);
 
-  const runMigration = useCallback(async (sourceSql) => {
+  const runMigration = useCallback(async (sourceSql, projectId = null) => {
     if (!sourceSql.trim()) {
       const validationError = new Error('Enter or upload a MySQL schema before starting analysis.');
       setState({
@@ -81,7 +82,15 @@ export function MigrationProvider({ children }) {
         throw new Error('The review or schema diff response did not match the expected API contract.');
       }
 
+      let savedRun = null;
+      if (projectId) {
+        savedRun = await createProjectMigration(projectId, sourceSql);
+        if (requestVersionAtStart !== requestVersion.current) return null;
+      }
+
       const result = {
+        projectId: projectId ?? null,
+        migrationId: savedRun?.id ?? null,
         sourceSql,
         analysis,
         prediction,

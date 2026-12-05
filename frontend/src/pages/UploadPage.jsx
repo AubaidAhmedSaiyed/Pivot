@@ -18,10 +18,12 @@ import Button from '../components/common/Button';
 import CardContainer from '../components/common/CardContainer';
 import { SAMPLE_SCHEMAS } from '../data/mockData';
 import { useMigration } from '../contexts/useMigration';
+import { useProjects } from '../contexts/useProjects';
 
 export default function UploadPage() {
   const navigate = useNavigate();
   const fileInputRef = useRef(null);
+  const { activeProject } = useProjects();
   const { migration, loading: isProcessing, step, error, runMigration, clearMigration } = useMigration();
   const [activeTab, setActiveTab] = useState('upload'); // 'upload' | 'paste'
   const [selectedSample, setSelectedSample] = useState('ecommerce');
@@ -66,7 +68,7 @@ export default function UploadPage() {
     setFileError('');
     setLogs(['Submitting schema for backend analysis...']);
     try {
-      const result = await runMigration(pastedSql);
+      const result = await runMigration(pastedSql, activeProject?.id ?? null);
       const successPct = result.prediction?.success_probability != null
         ? `${Math.round(result.prediction.success_probability * 100)}%`
         : 'N/A';
