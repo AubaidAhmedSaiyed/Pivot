@@ -25,9 +25,15 @@ from routers.migrations import router as migrations_router
 logger = logging.getLogger(__name__)
 
 app = FastAPI(
-    title = "Pivot API",
-    description = "AI-Powered Database Schema Migration",
-    version = "1.0.0"
+    title="Pivot API",
+    description="AI-Powered Database Schema Migration",
+    version="1.0.0",
+    telemetry={
+        "tracing": False,
+        "metrics": False,
+        "logs": False,
+        "auto_configure": False,
+    },
 )
 
 frontend_origins = os.getenv(
